@@ -543,6 +543,8 @@ function renderHow(){
   + sec('Results', `<p>Every pick shown is saved before puck drop and graded at the logged price. Small samples swing wildly: judge the board after hundreds of picks, not a few days. The point of the Results tab is to show honestly whether our probabilities beat the market's and whether the picks make money.</p>`);
 }
 function render(){
+  // draw the tab list for every view first (renderHow never drew it, so a saved "How it works" view left the sidebar empty)
+  $('#views').innerHTML = Object.entries(VIEWS).map(([k,v]) => `<button class="tab" role="tab" aria-selected="${k===view}" data-v="${k}">${v}</button>`).join('');
   if (view === 'games') return renderGames();
   if (view === 'splits') return renderSplits();
   if (view === 'parlays') return renderParlays();
