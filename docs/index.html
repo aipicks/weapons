@@ -555,7 +555,9 @@ function render(){
   const rf = view === 'sog' ? sogRow : row;
   const rows = filtered();
   let html = '';
-  if (!rows.length) html = '<p class="empty">No players match.</p>';
+  if (!rows.length) html = (D.games || []).length || (D.sog || []).length || (D.all || []).length
+    ? '<p class="empty">No players match.</p>'
+    : '<p class="empty">No games on the board right now. The board shows games starting 6:00 PM ET or later; earlier games and finished games are hidden. Check back after the next update.</p>';
   else if (grouped) {
     const games = [...new Set(rows.slice().sort((a,b)=>a.start.localeCompare(b.start)||a.eid.localeCompare(b.eid)).map(r=>r.eid))];
     for (const g of games) {
