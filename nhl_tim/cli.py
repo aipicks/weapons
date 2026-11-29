@@ -10,7 +10,7 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(prog="nhl_tim")
     ap.add_argument("cmd", choices=["update_history", "validate", "update_power_play_units",
-                                    "update_daily", "build_table", "build_site", "settle", "results"])
+                                    "update_daily", "build_table", "build_site", "build_tims", "settle", "results"])
     ap.add_argument("--date", default=None, help="YYYY-MM-DD (ET); default today")
     ap.add_argument("--goalies", default="dailyfaceoff", choices=["dailyfaceoff", "rotowire"], help="goalie source for this run")
     ap.add_argument("--force", action="store_true", help="refetch cached history")
@@ -39,6 +39,19 @@ def main():
         from .db import connect as _c
         from .tracking import snapshot as _snap
         print("logged", _snap(_c(), date), "predictions for", date)
+        return
+    if a.cmd == "build_tims":
+        import datetime as _dt
+        from .db import connect as _c
+        from .output.site import build_tims
+        con = _c()
+        now = _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+        n = con.execute("DELETE FROM pred_log WHERE date=? AND kind='goal' AND pool>0 AND settled=0 AND start>?", (date, now)).rowcount
+        con.commit()
+        print("cleared", n, "unstarted pool predictions")
+        print("%s (%d rows)" % build_tims(date))
+        from .tracking import snapshot as _snap
+        print("logged", _snap(con, date), "predictions for", date)
         return
     if a.cmd == "settle":
         from .db import connect as _c

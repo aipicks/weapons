@@ -721,3 +721,29 @@ def build_site(date):
     (ROOT / "docs").mkdir(exist_ok=True)  # published copy (GitHub Pages serves /docs)
     (ROOT / "docs" / "index.html").write_text(standalone, encoding="utf-8")
     return str(ROOT / "board.html"), len(payload["rows"]) + len(payload["all"])
+
+
+def build_tims(date):
+    """Fast path: rebuild only the Tim Hortons page (data/tims_<date>.html) from data already in the DB.
+    Skips the shots, games, splits, parlays and results sections the full board needs."""
+    con = connect()
+    pool_eids = _late_eids(con, date) | _open_eids(con, date)
+    rows, missing = build_rows(con, date)
+    rows = [r for r in rows if r["event_id"] in pool_eids]
+    _renumber(rows, True)
+    matchups = team_matchups(con, date, pool_eids)
+    _TM.clear()
+    _TM.update({m["team"]: m for m in matchups})
+    meta = {k: (con.execute("SELECT value FROM meta WHERE key=?", (k,)).fetchone() or [None])[0]
+            for k in ("last_pp_update", "daily_updated")}
+    payload = {"date": date, "rows": _rows(con, rows, True), "all": [], "meta": meta,
+               "matchups": [{"team": m["team"], "opp": m["opp"], "home": m["home"],
+                            "goalie": m["goalie"], "status": m["status"], "gf": round((m["gf"] - 1) * 100, 1), "p_goalie": round(m["p_goalie"] * 100),
+                            "off": round(m["off"], 2) if m["off"] is not None else None, "p_off": round(m["p_off"] * 100),
+                            "def": round(m["def_score"], 1), "p_def": round(m["p_def"] * 100),
+                            "score": round(m["score"], 1)} for m in matchups],
+               "rankings": _rankings_payload(con), "xgcuts": _xg_cuts(con), "missing": [m[0] for m in missing],
+               "goalies": _goalie_panel(con, date, pool_eids), "sog": [], "games": [], "mode": "tims"}
+    f = DATA / f"tims_{date}.html"
+    f.write_text(TEMPLATE.replace("<title>NHL Pick Board</title>", "<title>Tim Hortons Picks</title>").replace("/*__DATA__*/null", json.dumps(payload, ensure_ascii=False)), encoding="utf-8")
+    return str(f), len(payload["rows"])
