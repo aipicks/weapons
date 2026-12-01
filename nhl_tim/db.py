@@ -75,7 +75,7 @@ CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
 
 def connect():
     DATA.mkdir(exist_ok=True); RAW.mkdir(exist_ok=True)
-    con = sqlite3.connect(DB_PATH)
+    con = sqlite3.connect(DB_PATH, timeout=120)  # wait out a short lock (OneDrive sync or an overlapping run after wake-up) instead of failing
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
     cols = [r[1] for r in con.execute('PRAGMA table_info(odds_atg)')]
