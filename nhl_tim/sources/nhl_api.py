@@ -43,6 +43,9 @@ def get(url, cache_key, force=False):
             f.write_text(r.text, encoding="utf-8")
             time.sleep(0.15)
             return r.json()
+        if r.status_code == 400 and f.exists():  # NHL refusing the report (2026-12-17): keep the last saved copy
+            print(f"WARNING: NHL API 400 for {cache_key}; using saved copy")
+            return json.loads(_read(f))
         time.sleep(5 * (attempt + 1) if r.status_code == 429 else 2 * (attempt + 1))
     r.raise_for_status()
 
