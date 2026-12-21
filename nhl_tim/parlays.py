@@ -28,7 +28,7 @@ def american(d):
 
 
 def _count(n_games):
-    return 2  # 2026-11-25: at most 2 a day (196 parlays went -25u; the first of each day was about break-even)
+    return 5  # 2026-12-21: raised back to 5 a day at the user's request (was 2 from 2026-11-25 after 196 parlays went -25u)
 
 
 def _why(r, side, ln, p, hit, opp_goalie, n_books=2):
