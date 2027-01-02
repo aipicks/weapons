@@ -139,3 +139,15 @@ def test_ppg_share_of_goals():
     assert site._ppg(con, 1, 20252026, 30) == {"pp": 9, "g": 30, "pct": 30}
     assert site._ppg(con, 1, 20252026, 0)["pct"] is None   # no goals: no percentage
     assert site._ppg(con, 2, 20252026, 5) is None          # unknown player
+
+
+def test_dailyfaceoff_reads_team_list_and_code_from_team_page(monkeypatch):
+    from nhl_tim.sources import dailyfaceoff as df
+    page = {"nhlTeams": [{"slug": "toronto-maple-leafs", "name": "Toronto Maple Leafs"}],
+            "combinations": {"teamAbbreviation": "TOR", "updatedAt": "2027-01-01", "players": [
+                {"groupIdentifier": "pp1", "positionIdentifier": "d", "name": "A Defender"},
+                {"groupIdentifier": "f1", "positionIdentifier": "c", "name": "A Center"}]}}
+    monkeypatch.setattr(df, "_next_data", lambda url: page)
+    monkeypatch.setattr(df.time, "sleep", lambda s: None)
+    assert df.fetch_all() == [{"team": "TOR", "name": "A Defender", "pos": "D", "unit": 1, "updated_at": "2027-01-01"}]
+    assert {"team": "TOR", "name": "A Center", "group": "f1", "pos": "c"} in df.fetch_lines()

@@ -16,20 +16,24 @@ def _next_data(url):
         time.sleep(3 * (attempt + 1))
     r.raise_for_status()
 
+def _team_pages():
+    """Yields each team's line-combinations page data. The team list and the short team code moved (2027-01):
+    pageProps.nhlTeams lists slugs only; the code is on each team's own page."""
+    first = _next_data(f"{BASE}/toronto-maple-leafs/line-combinations")
+    for t in first["nhlTeams"]:
+        yield _next_data(f"{BASE}/{t['slug']}/line-combinations")["combinations"]
+        time.sleep(0.5)
+
+
 def fetch_all():
     """Returns list of dicts {team, name, unit(1|2), updated_at}."""
-    first = _next_data(f"{BASE}/toronto-maple-leafs/line-combinations")
-    teams = first["sortedTeams"]
     out = []
-    for t in teams:
-        pp = _next_data(f"{BASE}/{t['slug']}/line-combinations")
-        combos = pp["combinations"]
+    for combos in _team_pages():
         for p in combos["players"]:
             if p["groupIdentifier"] in ("pp1", "pp2"):
-                out.append({"team": t["shortName"], "name": p["name"],
+                out.append({"team": combos["teamAbbreviation"], "name": p["name"],
                             "pos": "D" if p["positionIdentifier"].startswith("d") else "F", "unit": int(p["groupIdentifier"][-1]),
                             "updated_at": combos.get("updatedAt")})
-        time.sleep(0.5)
     return out
 
 
@@ -58,13 +62,10 @@ def starting_goalies(date, today):
 def fetch_lines():
     """Forward lines (f1-f4) and defense pairs (d1-d3) per team from Daily Faceoff's line combinations.
     Returns [{team, name, group, pos}] with team = DF short code (caller normalizes)."""
-    first = _next_data(f"{BASE}/toronto-maple-leafs/line-combinations")
     out = []
-    for t in first["sortedTeams"]:
-        pp = _next_data(f"{BASE}/{t['slug']}/line-combinations")
-        for p in pp["combinations"]["players"]:
+    for combos in _team_pages():
+        for p in combos["players"]:
             if p["groupIdentifier"] in ("f1", "f2", "f3", "f4", "d1", "d2", "d3", "g"):
-                out.append({"team": t["shortName"], "name": p["name"], "group": p["groupIdentifier"],
+                out.append({"team": combos["teamAbbreviation"], "name": p["name"], "group": p["groupIdentifier"],
                             "pos": p["positionIdentifier"]})
-        time.sleep(0.5)
     return out
